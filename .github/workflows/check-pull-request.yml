@@ -1,0 +1,51 @@
+name: Check Pull Request
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - edited
+      - reopened
+      - synchronize
+      - ready_for_review
+
+jobs:
+  pr-validator:
+    name: Run Pull Request Checks
+    runs-on: ubuntu-latest
+#    permissions: # uncomment with the SonarCloud steps below
+#      contents: read
+#      id-token: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'corretto'
+          java-version: 25
+          cache: 'maven'
+
+      - name: Run tests with Testcontainers
+        run: mvn clean verify
+
+      - name: Test Docker Image Build
+        run: |
+          set +e
+          docker build --no-cache --tag cdp-java-backend-template .
+          exit $?
+
+#      - name: SonarCloud Auth
+#        if: github.actor != 'dependabot[bot]'
+#        id: sonar-auth
+#        uses: SonarSource/sonarqube-auth-action@v1.2
+#
+#      - name: SonarCloud Scan
+#        if: github.actor != 'dependabot[bot]'
+#        uses: SonarSource/sonarqube-scan-action@v8.5.1
+#        with:
+#          args: >
+#            -Dsonar.organization=${{ steps.sonar-auth.outputs.organization }}
+#            -Dsonar.projectKey=${{ steps.sonar-auth.outputs.project-key }}
